@@ -47,7 +47,8 @@ final class Looot
 
     private const MAX_RETRY_WAIT_SECONDS = 30.0;
 
-    private readonly ?string $token;
+    /** Tokens per client, kept outside the object so var_export, serialize and dump() never see them. */
+    private static ?\WeakMap $tokens = null;
     private readonly string $baseUrl;
     private readonly ClientInterface $http;
     private readonly RequestFactoryInterface $requestFactory;
@@ -79,7 +80,8 @@ final class Looot
             $token = self::env('LOOOT_TOKEN') ?? self::env('LOOOT_API_KEY');
         }
         $token = $token === null ? null : trim($token);
-        $this->token = $token === '' ? null : $token;
+        self::$tokens ??= new \WeakMap();
+        self::$tokens[$this] = $token === '' ? null : $token;
         $this->baseUrl = rtrim($baseUrl, '/');
         if ($agent !== null && strlen($agent) > 64) {
             throw new \InvalidArgumentException('agent must be at most 64 characters.');
@@ -99,7 +101,7 @@ final class Looot
     /** Keeps the token out of var_dump and print_r. */
     public function __debugInfo(): array
     {
-        return ['baseUrl' => $this->baseUrl, 'hasToken' => $this->token !== null, 'maxRetries' => $this->maxRetries, 'agent' => $this->agent];
+        return ['baseUrl' => $this->baseUrl, 'hasToken' => $this->token() !== null, 'maxRetries' => $this->maxRetries, 'agent' => $this->agent];
     }
 
     /** The User-Agent this client sends: looot-php/<version> php/<version>. */
@@ -525,7 +527,7 @@ final class Looot
      */
     private function send(string $method, string $path, array $query, ?array $body, bool $auth, string $accept): ResponseInterface
     {
-        if ($auth && $this->token === null) {
+        if ($auth && $this->token() === null) {
             throw new LoootError(401, 'missing_token', "{$method} {$path} needs a token: set LOOOT_TOKEN or pass token", retryHint: 'Create a token at looot.ai and set LOOOT_TOKEN.');
         }
         $url = $this->baseUrl . $path . self::queryString($query);
@@ -550,7 +552,7 @@ final class Looot
             ->withHeader('Accept', $accept)
             ->withHeader('User-Agent', self::userAgent());
         if ($auth) {
-            $request = $request->withHeader('Authorization', 'Bearer ' . $this->token);
+            $request = $request->withHeader('Authorization', 'Bearer ' . $this->token());
         }
         if ($this->agent !== null) {
             $request = $request->withHeader('X-Looot-Agent', $this->agent);
@@ -568,7 +570,7 @@ final class Looot
             throw new LoootError(
                 0,
                 $isTimeout ? 'timeout' : 'network_error',
-                "{$method} {$path} could not reach looot: " . self::redact($e->getMessage(), $this->token),
+                "{$method} {$path} could not reach looot: " . self::redact($e->getMessage(), $this->token()),
                 retryable: true,
                 retryHint: 'Check the network and send the same request again with the same idempotency key.',
             );
@@ -641,6 +643,11 @@ final class Looot
         } catch (\JsonException) {
             return $raw;
         }
+    }
+
+    private function token(): ?string
+    {
+        return self::$tokens[$this] ?? null;
     }
 
     private static function redact(string $text, ?string $token): string

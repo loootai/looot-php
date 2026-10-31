@@ -128,7 +128,7 @@ $looot = new Looot\Looot(
 ```
 
 An explicit empty token (`new Looot\Looot('')`) means no token, and the environment is not
-read. The token never appears in an error message, `var_dump` or `print_r`.
+read. The token never appears in an error message, `var_dump`, `var_export`, `print_r` or `dump()`.
 
 Each request sends `User-Agent: looot-php/0.1.0 php/<version>`.
 

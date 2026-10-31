@@ -9,6 +9,7 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Looot\Looot;
 use Looot\LoootError;
+use Looot\Tests\Support\MockHttpClient;
 
 /** Error paths, retries, token handling and the rule that the token never leaks. */
 final class ErrorsTest extends TestCase
@@ -204,6 +205,10 @@ final class ErrorsTest extends TestCase
         $e = $this->catch(fn () => $client->balance());
 
         self::assertStringNotContainsString($secret, print_r($client, true));
+        // A fresh client: the mock HTTP client above keeps the sent requests, Authorization included.
+        $fresh = new Looot($secret, httpClient: new MockHttpClient());
+        self::assertStringNotContainsString($secret, var_export($fresh, true));
+        self::assertStringNotContainsString($secret, print_r((array) $fresh, true));
         self::assertStringNotContainsString($secret, (string) $e);
         self::assertStringNotContainsString($secret, print_r($e, true));
         self::assertSame('unauthorized', $e->errorCode);
