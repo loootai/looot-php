@@ -1,0 +1,10 @@
+# Keep the Composer dist small: users get src/, the README, the licence and composer.json.
+/.github            export-ignore
+/.githooks          export-ignore
+/scripts            export-ignore
+/tests              export-ignore
+/examples           export-ignore
+/phpunit.xml.dist   export-ignore
+/PUBLISH.md         export-ignore
+/.gitattributes     export-ignore
+/.gitignore         export-ignore
