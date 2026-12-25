@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `runJob(prefer: ..., fallback: false)` keeps fallback off. It used to turn it on.
+- A cloned client keeps its token.
+- The README says that `waitForRun` returns an unfinished run when its timeout passes.
+
 ## 0.1.0 - unreleased
 
 First release.

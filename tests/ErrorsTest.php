@@ -184,6 +184,17 @@ final class ErrorsTest extends TestCase
         self::assertCount(0, $this->http->requests);
     }
 
+    public function testCloneKeepsTheTokenAfterTheOriginalIsGone(): void
+    {
+        $this->http->json(200, []);
+        $client = $this->client();
+        $copy = clone $client;
+        unset($client);
+        $copy->balance();
+        self::assertSame('Bearer ' . self::TOKEN, $this->http->last()->getHeaderLine('Authorization'));
+        self::assertStringNotContainsString(self::TOKEN, print_r($copy, true));
+    }
+
     public function testFreeRoutesNeverSendTheToken(): void
     {
         $this->http->json(200, [])->json(200, [])->json(200, [])->json(200, []);

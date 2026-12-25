@@ -135,7 +135,7 @@ final class MethodsTest extends TestCase
     public function testRunJobWithoutPreferOrFallbackSendsNoFallback(): void
     {
         $this->http->json(201, ['runId' => 'r', 'status' => 'queued']);
-        $this->client()->runJob('people.email.find', ['full_name' => 'Jane Doe', 'domain' => 'example.com'], idempotencyKey: 'lead-4821-email');
+        $this->client()->runJob('people.email.find', ['first_name' => 'Jane', 'last_name' => 'Doe', 'domain' => 'example.com'], idempotencyKey: 'lead-4821-email');
 
         $body = $this->http->lastBody();
         self::assertArrayNotHasKey('fallback', $body);
@@ -147,6 +147,13 @@ final class MethodsTest extends TestCase
         $this->http->json(201, ['runId' => 'r', 'status' => 'queued']);
         $this->client()->runJob('people.email.verify', ['email' => 'jane.doe@example.com'], prefer: Prefer::Cheapest, fallback: true);
         self::assertSame(['prefer' => 'cheapest'], $this->http->lastBody()['fallback']);
+    }
+
+    public function testRunJobPreferWithFallbackFalseKeepsFallbackOff(): void
+    {
+        $this->http->json(201, ['runId' => 'r', 'status' => 'queued']);
+        $this->client()->runJob('people.email.verify', ['email' => 'jane.doe@example.com'], prefer: Prefer::Cheapest, fallback: false);
+        self::assertSame(['enabled' => false, 'prefer' => 'cheapest'], $this->http->lastBody()['fallback']);
     }
 
     public function testRunJobMergesPreferIntoFallbackOptionsAndPassesOutput(): void
