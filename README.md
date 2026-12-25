@@ -42,7 +42,8 @@ print_r($run->normalized['fields'] ?? $run->result);
 ```
 
 `fallback: true` lets looot try the next provider when one misses. `wait: 20` blocks up to 20
-seconds. Past that the run comes back `queued`; call `$looot->waitForRun($run->runId)`.
+seconds. Past that the run comes back `queued`; call `$looot->waitForRun($run->runId)`. It does not
+throw when its own timeout passes: it returns the last run seen, so check `$run->isTerminal()`.
 
 Browsing the catalog is free and needs no token:
 
@@ -153,7 +154,7 @@ Every method returns a typed model. Each model also keeps the full JSON: `$model
 | `listRuns(status, capability, limit, cursor, includeResult)` | `GET /v1/runs` | `runs.read` | free |
 | `cancelRun(runId)` | `POST /v1/runs/{runId}/cancel` | `runs.execute` | free |
 | `runAttempts(runId)` | `GET /v1/runs/{runId}/attempts` | `runs.read` | free |
-| `waitForRun(runId, timeoutSeconds)` | polls `getRun` from 1 s up to 5 s | `runs.read` | free |
+| `waitForRun(runId, timeoutSeconds)` | polls `getRun` from 1 s up to 5 s; at the timeout (120 s by default) returns the run as it stands, so check `isTerminal()` | `runs.read` | free |
 | `downloadMedia(downloadPath)` | `GET <result.media.downloadPath>` | yes | free |
 | `balance()` | `GET /v1/balance` | `usage.read` | free |
 | `whoami()` | `GET /v1/whoami` | `organizations.read` | free |
@@ -165,7 +166,7 @@ Every method returns a typed model. Each model also keeps the full JSON: `$model
 Use named arguments: `$looot->search('verify an email', prefer: Looot\Prefer::Cheapest, keyless: true)`.
 
 `runJob` puts `prefer` in `fallback.prefer`, which turns fallback on. Without `prefer` and
-`fallback` a job run does not fall back. Take job ids from `catalogOverview()` or a search row's
+`fallback` a job run does not fall back, and `fallback: false` keeps it off with `prefer` set. Take job ids from `catalogOverview()` or a search row's
 `capability`; never make one up. Common ones: `people.email.find`, `people.email.verify`,
 `people.phone.find`, `company.enrich`, `google.serp.organic`, `web.scrape.markdown`.
 

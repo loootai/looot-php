@@ -47,8 +47,10 @@ final class Looot
 
     private const MAX_RETRY_WAIT_SECONDS = 30.0;
 
-    /** Tokens per client, kept outside the object so var_export, serialize and dump() never see them. */
+    /** Tokens by $tokenKey, kept outside the object so var_export, serialize and dump() never see them. */
     private static ?\WeakMap $tokens = null;
+    /** An empty object that only identifies the token. A clone shares it, so a clone keeps the token. */
+    private readonly object $tokenKey;
     private readonly string $baseUrl;
     private readonly ClientInterface $http;
     private readonly RequestFactoryInterface $requestFactory;
@@ -81,7 +83,8 @@ final class Looot
         }
         $token = $token === null ? null : trim($token);
         self::$tokens ??= new \WeakMap();
-        self::$tokens[$this] = $token === '' ? null : $token;
+        $this->tokenKey = new \stdClass();
+        self::$tokens[$this->tokenKey] = $token === '' ? null : $token;
         $this->baseUrl = rtrim($baseUrl, '/');
         if ($agent !== null && strlen($agent) > 64) {
             throw new \InvalidArgumentException('agent must be at most 64 characters.');
@@ -291,6 +294,7 @@ final class Looot
      * POST /v1/runs with endpointId job:<job>. Paid. looot picks the provider.
      *
      * $prefer goes into fallback.prefer, which turns fallback on. Without $prefer and $fallback a job run does not fall back.
+     * With fallback: false it stays off and $prefer only ranks the providers.
      *
      * @param string $job A job id from catalogOverview() or a search row's capability, for example people.email.find.
      * @param array<string, mixed>|object $input
@@ -309,7 +313,7 @@ final class Looot
     ): Run {
         if ($prefer !== null) {
             $preferValue = $prefer instanceof Prefer ? $prefer->value : $prefer;
-            $base = $fallback instanceof FallbackOptions ? $fallback->toArray() : (is_array($fallback) ? $fallback : []);
+            $base = $fallback instanceof FallbackOptions ? $fallback->toArray() : (is_array($fallback) ? $fallback : ($fallback === false ? ['enabled' => false] : []));
             $fallback = $base;
             $fallback['prefer'] = $preferValue;
         }
@@ -647,7 +651,7 @@ final class Looot
 
     private function token(): ?string
     {
-        return self::$tokens[$this] ?? null;
+        return self::$tokens[$this->tokenKey] ?? null;
     }
 
     private static function redact(string $text, ?string $token): string
